@@ -68,6 +68,8 @@
     const d = parseYmd(s);
     return `<div class="datebox" aria-hidden="true"><span>${d.toLocaleDateString('es-CR', { month: 'short' }).replace('.', '')}</span><strong>${d.getDate()}</strong></div>`;
   }
+  const navbar = ({ back, title = '', right = '' }) => `<div class="navbar"><div class="navbar__l">${back ? `<a class="back" href="${back[0]}">${ic('back')}<span>${esc(back[1])}</span></a>` : ''}</div><div class="navbar__t" ${title ? '' : 'aria-hidden="true"'}>${esc(title)}</div><div class="navbar__r">${right}</div></div>`;
+  const homeBtn = (href, label) => `<a class="icon-btn icon-btn--tint" href="${href}" aria-label="${label}">${ic('home')}</a>`;
   const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'; };
 
   /* ---------- Almacenamiento seguro ---------- */
@@ -237,7 +239,7 @@
     if (keepFocus && focusId) { const el = document.getElementById(focusId) || $(`[data-fid="${focusId}"]`); if (el) { el.focus({ preventScroll: true }); return; } }
     if (!keepFocus) { resetScroll(); const h1 = $('h1', main); if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); } }
   }
-  const notFound = () => ({ title: 'No encontrado', html: '<div class="pad"><h1>Página no encontrada</h1><p><a href="#/">Volver al inicio</a></p></div>' });
+  const notFound = () => ({ title: 'No encontrado', html: `${navbar({ back: ['#/', 'Portada'] })}<div class="pad"><h1>Página no encontrada</h1><p>Esta pantalla no existe.</p><a class="btn btn--primary" href="#/familia">Ir al inicio</a></div>` });
 
   /* =========================================================
      Portada
@@ -311,7 +313,7 @@
     const kid1 = kids.length === 1 ? '/' + kids[0].id : '';
     return {
       title: 'Inicio',
-      html: `
+      html: `${navbar({ back: ['#/', 'Portada'] })}
       <div class="large-title"><div><p class="eyebrow">${greeting()}</p><h1>${esc(g.name.split(' ').slice(0, 2).join(' '))}</h1></div>
         <a class="avlink" href="#/familia/perfil" aria-label="Mi perfil">${avatar(g.name, 'md')}</a></div>
       <div class="pad">${nextHtml}</div>
@@ -337,7 +339,7 @@
     const list = ui.apptTab === 'hist' ? past : up;
     return {
       title: 'Mis citas',
-      html: `<div class="large-title"><div><h1>Citas</h1><p class="eyebrow">Reprograme o cancele sin llamar</p></div><a class="icon-btn icon-btn--tint" href="#/familia/citas/nueva" aria-label="Agendar una cita">${ic('plus')}</a></div>
+      html: `${navbar({ back: ['#/familia', 'Inicio'] })}<div class="large-title"><div><h1>Citas</h1><p class="eyebrow">Reprograme o cancele sin llamar</p></div><a class="icon-btn icon-btn--tint" href="#/familia/citas/nueva" aria-label="Agendar una cita">${ic('plus')}</a></div>
       <div class="segmented" role="group" aria-label="Ver citas">
         <button type="button" data-action="tab-appt" data-tab="prox" data-fid="tab-prox" aria-pressed="${ui.apptTab !== 'hist'}">Próximas (${up.length})</button>
         <button type="button" data-action="tab-appt" data-tab="hist" data-fid="tab-hist" aria-pressed="${ui.apptTab === 'hist'}">Historial (${past.length})</button></div>
@@ -394,7 +396,7 @@
         <li class="row"><span class="bubble bubble--violet">${ic('file')}</span><div class="row__main"><span>Médico</span><strong>${esc(d.name)}</strong></div></li>
         <li class="row"><span class="bubble bubble--ok">${ic('calendar')}</span><div class="row__main"><span>Fecha y hora</span><strong>${esc(fmtDate(b.date))}, ${fmtTime(b.time)}</strong></div></li></ul>`;
     }
-    const back = b.step > 1 ? `<button type="button" class="back" data-action="booking-back">${ic('back')}<span>Atrás</span></button>` : '';
+    const back = b.step > 1 ? `<button type="button" class="back" data-action="booking-back">${ic('back')}<span>Atrás</span></button>` : `<a class="back" href="#/familia/citas" data-action="booking-reset">${ic('back')}<span>Citas</span></a>`;
     return {
       title: 'Agendar cita',
       html: `<div class="navbar"><div class="navbar__l">${back}</div><h1 class="navbar__t">${titles[b.step - 1]}</h1><div class="navbar__r"><a class="back back--plain" href="#/familia/citas" data-action="booking-reset">Cancelar</a></div></div>
@@ -425,7 +427,7 @@
     const rowBtn = (cls, ico, t, s, extra) => `<span class="bubble ${cls}">${ic(ico)}</span><div class="row__main"><strong>${t}</strong>${s ? `<span>${s}</span>` : ''}</div>${extra || ''}`;
     return {
       title: 'Perfil',
-      html: `<div class="large-title"><h1>Perfil</h1></div>
+      html: `${navbar({ back: ['#/familia', 'Inicio'] })}<div class="large-title"><h1>Perfil</h1></div>
       <div class="pad"><ul class="rows"><li class="row row--profile">${avatar(g.name, 'lg')}<div class="row__main"><strong style="font-size:1.1rem">${esc(g.name)}</strong><span>${esc(g.email)}</span><span>${esc(g.phone)}</span></div></li></ul></div>
       <section class="sec pad" aria-labelledby="h-cl"><h2 id="h-cl" class="group-title">La clínica</h2><ul class="rows">
         <li><a class="row" href="tel:${esc(c.phone.replace(/\D/g, ''))}">${rowBtn('', 'phone', 'Llamar a la clínica', `${esc(c.phone)} · ${esc(c.hours)}`, ic('chev', 'chev'))}</a></li>
@@ -449,7 +451,7 @@
     if (!staff && !pid) {
       const kids = myKids();
       if (kids.length === 1) pid = kids[0].id;
-      else return { title: 'Expediente', html: `<div class="large-title"><div><h1>Expediente</h1><p class="eyebrow">Elija a quién desea consultar</p></div></div>
+      else return { title: 'Expediente', html: `${navbar({ back: ['#/familia', 'Inicio'] })}<div class="large-title"><div><h1>Expediente</h1><p class="eyebrow">Elija a quién desea consultar</p></div></div>
         <div class="pad"><ul class="rows">${kids.map((k) => `<li><a class="row" href="#/familia/expediente/${k.id}">${avatar(k.name, 'md')}<div class="row__main"><strong>${esc(k.name)}</strong><span>${ageText(k.birth)}${k.allergies.length ? ' · Alergia: ' + esc(k.allergies.join(', ')) : ''}</span></div>${ic('chev', 'chev')}</a></li>`).join('')}</ul></div>` };
     }
     const p = patient(pid);
@@ -461,7 +463,7 @@
     const backHref = staff ? '#/medico/pacientes' : (myKids().length > 1 ? '#/familia/expediente' : '#/familia');
     return {
       title: `${p.name} — ${secTitle}`,
-      html: `<div class="navbar"><div class="navbar__l"><a class="back" href="${backHref}">${ic('back')}<span>${backLabel}</span></a></div><h1 class="navbar__t">${staff ? 'Expediente' : esc(firstName(p.name))}</h1><div class="navbar__r"></div></div>
+      html: `<div class="navbar"><div class="navbar__l"><a class="back" href="${backHref}">${ic('back')}<span>${backLabel}</span></a></div><h1 class="navbar__t">${staff ? 'Expediente' : esc(firstName(p.name))}</h1><div class="navbar__r">${staff ? homeBtn('#/medico', 'Ir a la agenda') : homeBtn('#/familia', 'Ir al inicio')}</div></div>
       <div class="pad"><div class="card"><div class="profile">${avatar(p.name, 'lg')}<div><h2>${esc(p.name)}</h2><p>${ageText(p.birth)} · Nac. ${fmtShort(p.birth)}</p>
         <div class="pills"><span class="pill">Sangre ${esc(p.blood)}</span>${staff ? `<span class="pill">${esc(p.guardianName)} · ${esc(p.phone)}</span>` : ''}</div></div></div>
         ${p.allergies.length ? `<p class="alert alert--bad" role="note" style="margin:.9rem 0 0"><strong>Alergias:</strong> ${p.allergies.map((x) => `<span class="allergy">${esc(x)}</span>`).join('')}</p>` : ''}</div></div>
@@ -575,7 +577,7 @@
     };
     return {
       title: 'Agenda',
-      html: `<div class="app-bar"><div style="flex:1"><h1>Agenda médica</h1><p><span class="live-dot" aria-hidden="true"></span>En vivo: se actualiza cuando una familia agenda o cambia una cita.</p></div></div>
+      html: `${navbar({ back: ['#/', 'Portada'] })}<div class="app-bar"><div style="flex:1"><h1>Agenda médica</h1><p><span class="live-dot" aria-hidden="true"></span>En vivo: se actualiza cuando una familia agenda o cambia una cita.</p></div></div>
       <div class="card filters no-print">
         <div class="field" style="margin:0"><label for="ag-date">Fecha</label><div class="datebar">
           <button class="icon-btn" data-action="day" data-n="-1" aria-label="Día anterior">${ic('back')}</button>
@@ -607,7 +609,7 @@
     const list = filterPatients();
     return {
       title: 'Pacientes',
-      html: `<div class="app-bar"><div style="flex:1"><h1>Pacientes</h1><p>Busque por nombre del paciente o del encargado.</p></div></div>
+      html: `${navbar({ back: ['#/medico', 'Agenda'] })}<div class="app-bar"><div style="flex:1"><h1>Pacientes</h1><p>Busque por nombre del paciente o del encargado.</p></div></div>
       <div class="field"><label for="pq">Buscar</label><input type="search" id="pq" value="${esc(ui.patientQuery)}" data-ag="query" autocomplete="off"></div>
       <p role="status" id="pq-count" class="muted">${list.length} ${list.length === 1 ? 'paciente' : 'pacientes'}</p>
       <div id="pq-results">${patientList(list)}</div>`
