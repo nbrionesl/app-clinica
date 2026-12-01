@@ -170,7 +170,7 @@
   }
 
   /* ---------- Enrutamiento y modo de interfaz ---------- */
-  const ui = { agendaDate: null, agendaDoctor: 'all', patientQuery: '', booking: null, apptTab: 'prox' };
+  const ui = { agendaDate: null, agendaDoctor: 'all', patientQuery: '', booking: null, apptTab: 'prox', kidFilter: 'all' };
   const route = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   const defaultAgendaDate = () => { let d = new Date(); while (!isBiz(d)) d = addDays(d, 1); return ymd(d); };
   const mqWide = window.matchMedia('(min-width: 820px)');
@@ -205,6 +205,7 @@
     nav.innerHTML = `<ul>${items.map(([href, ico, label, kind]) => {
       let active = path === href;
       if (href === 'familia/expediente') active = path.startsWith(href);
+      if (href === 'familia/expediente') active = active || path === 'familia/resultados' || path === 'familia/recetas';
       if (href === 'familia/citas') active = path === href;
       if (href === 'medico/pacientes') active = path.startsWith('medico/pacientes') || path.startsWith('medico/paciente');
       if (kind === 'add') return `<li class="tab-add"><a href="#/${href}" aria-label="${label}">${ic(ico)}</a></li>`;
@@ -224,6 +225,8 @@
       if (!sec) out = viewFamHome();
       else if (sec === 'citas' && a === 'nueva') out = viewBooking();
       else if (sec === 'citas') out = viewFamAppts();
+      else if (sec === 'resultados') out = viewFamAggregate('lab');
+      else if (sec === 'recetas') out = viewFamAggregate('rx');
       else if (sec === 'expediente') out = viewRecord(a, b, false);
       else if (sec === 'perfil') out = viewProfile();
       else out = notFound();
@@ -322,8 +325,8 @@
       <div class="sec"><div class="tiles">
         <a class="tile tile--primary" href="#/familia/citas/nueva"><span class="bubble">${ic('plus')}</span>Agendar una cita</a>
         <a class="tile" href="#/familia/expediente"><span class="bubble">${ic('file')}</span>Expediente</a>
-        <a class="tile" href="#/familia/expediente${kid1}${kids.length === 1 ? '/laboratorio' : ''}"><span class="bubble bubble--violet">${ic('flask')}</span>Resultados</a>
-        <a class="tile" href="#/familia/expediente${kid1}${kids.length === 1 ? '/recetas' : ''}"><span class="bubble bubble--warm">${ic('pill')}</span>Recetas</a></div></div>
+        <a class="tile" href="#/familia/resultados"><span class="bubble bubble--violet">${ic('flask')}</span>Resultados</a>
+        <a class="tile" href="#/familia/recetas"><span class="bubble bubble--warm">${ic('pill')}</span>Recetas</a></div></div>
       <section class="sec" aria-labelledby="h-kids"><div class="sec__head"><h2 id="h-kids">Mis hijos e hijas</h2></div>
         <div class="strip">${kids.map((k) => `<a class="kid-card" href="#/familia/expediente/${k.id}">${avatar(k.name, 'md')}<strong>${esc(firstName(k.name))}</strong><span>${ageText(k.birth)}</span>${k.allergies.length ? `<span class="allergy">Alergia: ${esc(k.allergies[0])}</span>` : '<span>Sin alergias</span>'}</a>`).join('')}</div></section>
       <section class="sec" aria-labelledby="h-tr"><div class="sec__head"><h2 id="h-tr">Tratamientos de hoy</h2></div><div class="pad">
@@ -447,6 +450,21 @@
      Expediente (familias y personal)
      ========================================================= */
   const SECTIONS = [['resumen', 'Resumen', 'heart'], ['vacunas', 'Vacunas', 'shield'], ['crecimiento', 'Crecimiento', 'growth'], ['laboratorio', 'Laboratorio', 'flask'], ['recetas', 'Recetas', 'pill']];
+
+
+  /* Resultados y Recetas de todos los hijos (vistas propias, no el expediente) */
+  function viewFamAggregate(kind) {
+    const isLab = kind === 'lab', kids = myKids(), sel = kids.some((k) => k.id === ui.kidFilter) ? ui.kidFilter : 'all';
+    const shown = sel === 'all' ? kids : kids.filter((k) => k.id === sel);
+    const count = (k) => isLab ? state.labs.filter((l) => l.patientId === k.id).length : state.prescriptions.filter((r) => r.patientId === k.id).length + activeTreatments([k.id]).length;
+    const title = isLab ? 'Resultados' : 'Recetas';
+    const seg = kids.length > 1 ? `<div class="segmented segmented--auto" role="group" aria-label="Filtrar por hijo o hija">
+      <button type="button" data-action="kid-filter" data-kid="all" data-fid="kf-all" aria-pressed="${sel === 'all'}">Todos</button>
+      ${kids.map((k) => `<button type="button" data-action="kid-filter" data-kid="${k.id}" data-fid="kf-${k.id}" aria-pressed="${sel === k.id}">${esc(firstName(k.name))}</button>`).join('')}</div>` : '';
+    const blocks = shown.map((k) => `<section class="sec" aria-label="${esc(k.name)}"><div class="sec__head sec__head--kid"><h2>${avatar(k.name, 'sm')}<span>${esc(k.name)}</span></h2><span class="muted">${count(k)} ${isLab ? (count(k) === 1 ? 'estudio' : 'estudios') : (count(k) === 1 ? 'registro' : 'registros')}</span></div>
+      <div class="pad">${isLab ? secLab(k) : secRecetas(k, false)}</div></section>`).join('');
+    return { title, html: `${navbar({ back: ['#/familia', 'Inicio'] })}<div class="large-title"><div><h1>${title}</h1><p class="eyebrow">${isLab ? 'Resultados de laboratorio de sus hijos e hijas' : 'Tratamientos en curso y recetas emitidas'}</p></div></div>${seg}${blocks}` };
+  }
 
   function viewRecord(pid, sec, staff) {
     const base = staff ? '#/medico/paciente' : '#/familia/expediente';
@@ -716,7 +734,7 @@
     if (hasAny(q, ['laboratorio', 'examen', 'resultado', 'sangre', 'analisis'])) {
       const lab = state.labs.filter((l) => myKidIds().includes(l.patientId)).sort((x, y) => y.date.localeCompare(x.date))[0];
       if (!lab) return { html: 'Aún no hay resultados de laboratorio.' };
-      return { html: `Último resultado: <strong>${esc(lab.name)}</strong> de ${esc(patient(lab.patientId).name)} (${esc(fmtShort(lab.date))}). ${link('#/familia/expediente/' + lab.patientId + '/laboratorio', 'Ver resultados')}` };
+      return { html: `Último resultado: <strong>${esc(lab.name)}</strong> de ${esc(patient(lab.patientId).name)} (${esc(fmtShort(lab.date))}). ${link('#/familia/resultados', 'Ver resultados')}` };
     }
     if (hasAny(q, ['vacuna', 'inmuniz', 'esquema'])) return { html: `El esquema de vacunas está en el expediente de cada niño. ${link('#/familia/expediente', 'Abrir expediente')}` };
     if (hasAny(q, ['accesib', 'letra', 'tamano', 'contraste', 'oscuro', 'modo'])) return { html: 'Use el botón azul de accesibilidad (abajo a la derecha): cambia el tamaño de letra, el tema claro u oscuro, el contraste, el espaciado y resalta enlaces.' };
@@ -778,6 +796,7 @@
       case 'pref': prefs[t.dataset.pref] = !prefs[t.dataset.pref]; applyPrefs(); break;
       case 'a11y-reset': prefs = Object.assign({}, PREF_DEFAULTS); applyPrefs(); announce('Ajustes de accesibilidad quitados.', false); break;
       case 'a11y-open': toggleA11y(true); break;
+      case 'kid-filter': ui.kidFilter = t.dataset.kid; render(true); break;
       case 'chat-open': openChat(); break;
       case 'chat-q': chatSend(t.dataset.q); break;
       case 'chat-go': { const w = t.closest('.sheet-wrap'); if (w && w._close) w._close('go'); break; }

@@ -542,3 +542,9 @@ html[data-frame="on"] .chat { height: 480px; }
 .chat-fab, .a11y-widget { transition: transform .25s ease, opacity .25s ease; }
 html.fabs-hidden .chat-fab, html.fabs-hidden .a11y-widget { transform: translateY(calc(100% + 7rem)); opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .chat-fab, .a11y-widget { transition: none; } }
+
+.segmented--auto { display: flex; }
+.segmented--auto > button { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+.sec__head--kid { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.sec__head--kid h2 { display: flex; align-items: center; gap: .55rem; margin: 0; font-size: 1.05rem; }
+.sec__head--kid .muted { font-size: .85rem; white-space: nowrap; }
