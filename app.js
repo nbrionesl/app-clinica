@@ -54,6 +54,8 @@
     swap: 'M7 7h13l-3-3M17 17H4l3 3',
     search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
     access: 'M12 4a1.800 1.800 0 1 0 0 3.600A1.800 1.800 0 0 0 12 4zM5 9h14M12 9v5M9 21l3-7 3 7',
+    send: 'M5 12h14M13 6l6 6-6 6',
+    spark: 'M12 3l1.8 5.2L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800zM19 16l.8 2.200L22 19l-2.200.8L19 22l-.8-2.200L16 19l2.200-.8z',
     heart: 'M12 20C5 15 3 11 3 8a4.500 4.500 0 0 1 9-1.500A4.500 4.500 0 0 1 21 8c0 3-2 7-9 12z',
     alert: 'M12 4l9 16H3zM12 10v4M12 17.500v.01'
   };
@@ -667,6 +669,94 @@
   }
 
   /* =========================================================
+     Asistente virtual (demo local, sin servidor)
+     ========================================================= */
+  const chat = { msgs: [], open: false };
+  const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const hasAny = (q, words) => words.some((w) => q.includes(w));
+  const link = (href, label) => `<a class="chat-link" href="${href}" data-action="chat-go">${esc(label)}</a>`;
+  const isStaff = () => route()[0] === 'medico';
+
+  function botReply(raw) {
+    const q = norm(raw), c = window.CLINIC;
+    const urgent = hasAny(q, ['dificultad para respirar', 'no respira', 'convuls', 'inconsciente', 'desmay', 'emergencia', 'urgencia', 'sangrado', 'azul', 'intoxic', 'envenen']);
+    if (urgent) return { html: '<strong>Esto puede ser una emergencia.</strong> Llame al <strong>911</strong> o vaya de inmediato al servicio de emergencias más cercano. No espere una cita.', danger: true };
+    if (hasAny(q, ['fiebre', 'calentura', 'temperatura', 'tos', 'vomit', 'diarrea', 'dolor', 'sarpullido', 'gripe', 'resfr'])) {
+      return { html: 'Soy un asistente virtual y no puedo diagnosticar. Busque atención pronto si hay fiebre en un bebé menor de 3 meses, fiebre por más de 3 días, deshidratación, decaimiento o dolor intenso. Para cualquier duda, ' + link('#/familia/citas/nueva', 'agende una cita') + ' o llame al ' + esc(c.phone) + '.' };
+    }
+    if (isStaff()) {
+      const d = defaultAgendaDate(), day = state.appointments.filter((x) => x.date === d && x.status !== 'cancelada');
+      const n = (s) => day.filter((x) => x.status === s).length;
+      if (hasAny(q, ['agenda', 'hoy', 'citas', 'resumen', 'espera', 'consulta', 'atendid'])) {
+        return { html: `Agenda del ${esc(fmtDate(d))}: <strong>${day.length}</strong> citas. Programadas: ${n('programada')}, en espera: ${n('en espera')}, en consulta: ${n('en consulta')}, atendidas: ${n('atendida')}.<br>${link('#/medico', 'Abrir la agenda')}` };
+      }
+      if (hasAny(q, ['paciente', 'expediente', 'buscar'])) return { html: `Hay ${state.patients.length} pacientes registrados. ${link('#/medico/pacientes', 'Buscar un paciente')}` };
+    }
+    if (hasAny(q, ['hola', 'buenas', 'buenos dias', 'buenas tardes', 'ayuda', 'que puedes', 'que haces'])) {
+      return { html: `¡Hola! Soy el asistente de ${esc(c.name)}. Puedo ayudarle con citas, recetas, resultados de laboratorio, horarios y contacto. ¿Qué necesita?` };
+    }
+    if (hasAny(q, ['horario', 'hora de atencion', 'abierto', 'abren', 'cierran', 'atienden'])) return { html: `Atendemos: ${esc(c.hours)}.` };
+    if (hasAny(q, ['donde', 'direccion', 'ubicacion', 'queda'])) return { html: `Estamos en ${esc(c.address)}, ${esc(c.city)}.` };
+    if (hasAny(q, ['telefono', 'llamar', 'whatsapp', 'contacto', 'numero'])) return { html: `Teléfono: <strong>${esc(c.phone)}</strong> · WhatsApp: <strong>${esc(c.whatsapp)}</strong>.` };
+    if (hasAny(q, ['medico', 'doctor', 'doctora', 'especialista', 'nutri', 'pediatra'])) {
+      return { html: 'Nuestro equipo:<ul class="chat-list">' + window.DOCTORS.map((d) => `<li><strong>${esc(d.name)}</strong> · ${esc(d.specialty)}</li>`).join('') + '</ul>' };
+    }
+    if (hasAny(q, ['agendar', 'sacar cita', 'reservar', 'nueva cita', 'quiero una cita', 'pedir cita'])) return { html: `Con gusto. Son 4 pasos: paciente, motivo, médico y horario. ${link('#/familia/citas/nueva', 'Agendar una cita')}` };
+    if (hasAny(q, ['cancelar', 'reprogramar', 'cambiar cita', 'mover cita'])) return { html: `Puede cancelar o reprogramar desde sus citas. ${link('#/familia/citas', 'Ir a Mis citas')}` };
+    if (hasAny(q, ['proxima cita', 'mis citas', 'cuando es', 'cita'])) {
+      const nx = myUpcoming()[0];
+      if (!nx) return { html: `No tiene citas programadas. ${link('#/familia/citas/nueva', 'Agendar una cita')}` };
+      return { html: `Su próxima cita es <strong>${esc(fmtDate(nx.date))}, ${fmtTime(nx.time)}</strong> para ${esc(patient(nx.patientId).name)} con ${esc(doctor(nx.doctorId).name)}. ${link('#/familia/citas', 'Ver mis citas')}` };
+    }
+    if (hasAny(q, ['receta', 'medicamento', 'medicina', 'dosis', 'tratamiento', 'jarabe', 'pastilla'])) {
+      const t = activeTreatments(myKidIds());
+      if (!t.length) return { html: `No hay tratamientos activos hoy. ${link('#/familia/expediente', 'Ver expedientes')}` };
+      return { html: 'Tratamientos de hoy:<ul class="chat-list">' + t.map((x) => { const done = x.doses[todayStr()] || 0; return `<li><strong>${esc(x.med)}</strong> (${esc(patient(x.patientId).name.split(' ')[0])}): ${esc(x.dose)}, ${x.perDay} veces al día. Hoy lleva ${done} de ${x.perDay}.</li>`; }).join('') + `</ul>${link('#/familia', 'Registrar dosis en Inicio')}` };
+    }
+    if (hasAny(q, ['laboratorio', 'examen', 'resultado', 'sangre', 'analisis'])) {
+      const lab = state.labs.filter((l) => myKidIds().includes(l.patientId)).sort((x, y) => y.date.localeCompare(x.date))[0];
+      if (!lab) return { html: 'Aún no hay resultados de laboratorio.' };
+      return { html: `Último resultado: <strong>${esc(lab.name)}</strong> de ${esc(patient(lab.patientId).name)} (${esc(fmtShort(lab.date))}). ${link('#/familia/expediente/' + lab.patientId + '/laboratorio', 'Ver resultados')}` };
+    }
+    if (hasAny(q, ['vacuna', 'inmuniz', 'esquema'])) return { html: `El esquema de vacunas está en el expediente de cada niño. ${link('#/familia/expediente', 'Abrir expediente')}` };
+    if (hasAny(q, ['accesib', 'letra', 'tamano', 'contraste', 'oscuro', 'modo'])) return { html: 'Use el botón azul de accesibilidad (abajo a la derecha): cambia el tamaño de letra, el tema claro u oscuro, el contraste, el espaciado y resalta enlaces.' };
+    if (hasAny(q, ['gracias', 'chao', 'adios'])) return { html: '¡Con gusto! Aquí estaré si necesita algo más.' };
+    return { html: 'No estoy seguro de haber entendido. Pruebe con una de estas opciones o llame al ' + esc(c.phone) + '.', fallback: true };
+  }
+
+  const chatChips = () => (isStaff() ? ['Resumen de hoy', 'Buscar paciente', 'Horario'] : ['¿Cuándo es mi próxima cita?', 'Agendar una cita', 'Medicamentos de hoy', 'Resultados de laboratorio', 'Horario y contacto']);
+
+  function chatMsgHtml(m) {
+    return m.from === 'bot'
+      ? `<div class="chat-row"><span class="chat-av" aria-hidden="true">${ic('heart')}</span><div class="bubble-chat bubble-chat--bot ${m.danger ? 'bubble-chat--danger' : ''}">${m.html}</div></div>`
+      : `<div class="chat-row chat-row--me"><div class="bubble-chat bubble-chat--me">${esc(m.text)}</div></div>`;
+  }
+  function chatPaint() {
+    const log = $('#chat-log'); if (!log) return;
+    log.innerHTML = chat.msgs.map(chatMsgHtml).join('') + (chat.typing ? '<div class="chat-row"><span class="chat-av" aria-hidden="true">' + ic('heart') + '</span><div class="bubble-chat bubble-chat--bot chat-typing" aria-label="Escribiendo"><i></i><i></i><i></i></div></div>' : '');
+    log.scrollTop = log.scrollHeight;
+  }
+  function chatSend(text) {
+    text = text.trim(); if (!text || chat.typing) return;
+    chat.msgs.push({ from: 'me', text }); chat.typing = true; chatPaint();
+    const r = botReply(text);
+    setTimeout(() => {
+      chat.typing = false; chat.msgs.push(Object.assign({ from: 'bot' }, r)); chatPaint();
+      const w = $('#chat-chips'); if (w) w.hidden = false;
+      
+    }, 650);
+  }
+  function openChat() {
+    if (!chat.msgs.length) chat.msgs.push({ from: 'bot', html: `¡Hola! Soy el asistente virtual de ${esc(window.CLINIC.name)}. Esto es una demostración: respondo con la información de esta app y <strong>no reemplazo a un médico</strong>.` });
+    const w = openSheet(`<div class="sheet-nav"><span style="width:4rem"></span><h2 id="sheet-title">Asistente virtual</h2><button type="button" class="link-btn link-btn--bold" data-action="close-sheet">Cerrar</button></div>
+      <div class="chat" ><div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-label="Conversación"></div>
+      <div id="chat-chips" class="chat-chips" aria-label="Preguntas sugeridas">${chatChips().map((s) => `<button type="button" class="chip-q" data-action="chat-q" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+      <form class="chat-form" data-chat-form><label class="visually-hidden" for="chat-in">Escriba su pregunta</label><input id="chat-in" type="text" autocomplete="off" placeholder="Escriba su pregunta…" enterkeyhint="send"><button type="submit" class="chat-send" aria-label="Enviar">${ic('send')}</button></form></div>`);
+    chat.typing = false; chatPaint();
+    const inp = $('#chat-in', w); if (inp) inp.focus({ preventScroll: true });
+  }
+
+  /* =========================================================
      Eventos
      ========================================================= */
   function setStatus(id, st) {
@@ -688,6 +778,9 @@
       case 'pref': prefs[t.dataset.pref] = !prefs[t.dataset.pref]; applyPrefs(); break;
       case 'a11y-reset': prefs = Object.assign({}, PREF_DEFAULTS); applyPrefs(); announce('Ajustes de accesibilidad quitados.', false); break;
       case 'a11y-open': toggleA11y(true); break;
+      case 'chat-open': openChat(); break;
+      case 'chat-q': chatSend(t.dataset.q); break;
+      case 'chat-go': { const w = t.closest('.sheet-wrap'); if (w && w._close) w._close('go'); break; }
       case 'print': window.print(); break;
       case 'close-sheet': { const w = t.closest('.sheet-wrap'); if (w) w._close('cancel'); break; }
       case 'sheet-ok': { const w = t.closest('.sheet-wrap'); if (w) w._close('ok'); break; }
@@ -747,6 +840,7 @@
   }
 
   document.addEventListener('submit', (e) => {
+    if (e.target.matches('[data-chat-form]')) { e.preventDefault(); const i = $('#chat-in'); const v = i.value; i.value = ''; chatSend(v); return; }
     const form = e.target.closest('form[data-form]'); if (!form) return;
     e.preventDefault();
     const kind = form.dataset.form, fd = Object.fromEntries(new FormData(form).entries());
