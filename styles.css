@@ -538,3 +538,7 @@ html[data-frame="on"] .chat { height: 480px; }
 .chat-send { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--brand); color: #fff; display: grid; place-items: center; cursor: pointer; }
 .chat-send .ic { stroke: #fff; fill: none; stroke-width: 2.2; }
 @media (prefers-reduced-motion: reduce) { .chat-typing i { animation: none; } }
+
+.chat-fab, .a11y-widget { transition: transform .25s ease, opacity .25s ease; }
+html.fabs-hidden .chat-fab, html.fabs-hidden .a11y-widget { transform: translateY(calc(100% + 7rem)); opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .chat-fab, .a11y-widget { transition: none; } }

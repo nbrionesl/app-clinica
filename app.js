@@ -901,5 +901,23 @@
 
   window.addEventListener('hashchange', () => { if (!location.hash.includes('citas/nueva') && ui.booking && ui.booking.done) ui.booking = null; render(); });
   if (mqWide.addEventListener) { mqWide.addEventListener('change', () => setUiMode(route())); mqDark.addEventListener('change', applyPrefs); }
+
+  /* Botones flotantes: se ocultan al bajar y reaparecen al subir */
+  (function () {
+    const last = new WeakMap(), root = document.documentElement;
+    const panelOpen = () => $('#a11y-fab') && $('#a11y-fab').getAttribute('aria-expanded') === 'true';
+    const set = (hide) => root.classList.toggle('fabs-hidden', hide && !panelOpen());
+    document.addEventListener('scroll', (e) => {
+      const el = e.target === document ? document.scrollingElement : e.target;
+      if (!el || (el.id !== 'scroller' && el !== document.scrollingElement)) return;
+      const y = el.scrollTop, prev = last.get(el) || 0, dy = y - prev;
+      if (Math.abs(dy) < 6) return;
+      last.set(el, y);
+      const nearEnd = el.scrollHeight - el.clientHeight - y < 40;
+      set(dy > 0 && y > 60 && !nearEnd ? true : false);
+    }, true);
+    document.addEventListener('focusin', (e) => { if (e.target.closest && e.target.closest('.chat-fab, .a11y-widget')) root.classList.remove('fabs-hidden'); });
+    window.addEventListener('hashchange', () => root.classList.remove('fabs-hidden'));
+  })();
   applyPrefs(); fitDevice(); tick(); render();
 })();
