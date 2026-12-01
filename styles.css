@@ -497,3 +497,12 @@ html[data-ui="web"] .a11y-widget { max-height: calc(100% - 3rem); }
 html[data-frame="on"] body { overflow: hidden; height: 100vh; }
 html[data-frame="on"] .stage { min-height: 0; height: 100vh; padding: 8px 1rem; }
 html[data-frame="on"] .stage-note { display: none; }
+
+/* Panel médico dentro del celular */
+.datebar { flex-wrap: wrap; }
+.datebar input[type="date"] { flex: 1 1 8rem; min-width: 0; }
+.filters { grid-template-columns: 1fr; }
+.agenda { grid-template-columns: 1fr; }
+.appt-row { padding: .85rem; gap: .7rem; }
+.appt-row__time { min-width: 3.6rem; }
+.stat__n { font-size: 1.6rem; }

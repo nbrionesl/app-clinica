@@ -174,9 +174,9 @@
   const mqWide = window.matchMedia('(min-width: 820px)');
 
   function setUiMode(parts) {
-    const h = document.documentElement, web = parts[0] === 'medico';
-    h.dataset.ui = web ? 'web' : 'app';
-    h.dataset.frame = !web && mqWide.matches ? 'on' : 'off';
+    const h = document.documentElement;
+    h.dataset.ui = 'app';
+    h.dataset.frame = mqWide.matches ? 'on' : 'off';
     const dark = !parts[0];
     h.dataset.top = dark ? 'dark' : 'light';
     h.dataset.booking = parts[0] === 'familia' && parts[1] === 'citas' && parts[2] === 'nueva' ? 'on' : 'off';
@@ -577,8 +577,8 @@
     };
     return {
       title: 'Agenda',
-      html: `${navbar({ back: ['#/', 'Portada'] })}<div class="app-bar"><div style="flex:1"><h1>Agenda médica</h1><p><span class="live-dot" aria-hidden="true"></span>En vivo: se actualiza cuando una familia agenda o cambia una cita.</p></div></div>
-      <div class="card filters no-print">
+      html: `${navbar({ back: ['#/', 'Portada'] })}<div class="large-title"><div><h1>Agenda</h1><p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>En vivo: se actualiza cuando una familia agenda o cambia una cita</p></div></div>
+      <div class="pad"><div class="card filters no-print">
         <div class="field" style="margin:0"><label for="ag-date">Fecha</label><div class="datebar">
           <button class="icon-btn" data-action="day" data-n="-1" aria-label="Día anterior">${ic('back')}</button>
           <input type="date" id="ag-date" value="${d}" data-ag="date">
@@ -592,7 +592,7 @@
         <div class="stat"><div class="stat__n">${cnt('esperando')}</div><div class="stat__l">En espera</div></div>
         <div class="stat"><div class="stat__n">${cnt('en_consulta')}</div><div class="stat__l">En consulta</div></div>
         <div class="stat"><div class="stat__n">${cnt('atendida')}</div><div class="stat__l">Atendidas</div></div></div>
-      ${list.length ? `<ul class="agenda" aria-label="Citas del ${esc(fmtDate(d))}">${list.map(row).join('')}</ul>` : '<div class="card empty">No hay citas para este día.</div>'}`
+      ${list.length ? `<ul class="agenda" aria-label="Citas del ${esc(fmtDate(d))}">${list.map(row).join('')}</ul>` : '<div class="card empty">No hay citas para este día.</div>'}</div>`
     };
   }
 
@@ -609,10 +609,10 @@
     const list = filterPatients();
     return {
       title: 'Pacientes',
-      html: `${navbar({ back: ['#/medico', 'Agenda'] })}<div class="app-bar"><div style="flex:1"><h1>Pacientes</h1><p>Busque por nombre del paciente o del encargado.</p></div></div>
-      <div class="field"><label for="pq">Buscar</label><input type="search" id="pq" value="${esc(ui.patientQuery)}" data-ag="query" autocomplete="off"></div>
+      html: `${navbar({ back: ['#/medico', 'Agenda'] })}<div class="large-title"><div><h1>Pacientes</h1><p class="eyebrow">Busque por paciente o encargado</p></div></div>
+      <div class="pad"><div class="field"><label for="pq">Buscar</label><input type="search" id="pq" value="${esc(ui.patientQuery)}" data-ag="query" autocomplete="off"></div>
       <p role="status" id="pq-count" class="muted">${list.length} ${list.length === 1 ? 'paciente' : 'pacientes'}</p>
-      <div id="pq-results">${patientList(list)}</div>`
+      <div id="pq-results">${patientList(list)}</div></div>`
     };
   }
 
